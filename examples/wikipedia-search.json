@@ -1,0 +1,14 @@
+{
+  "name": "wikipedia-search",
+  "title": "Search Wikipedia",
+  "subtitle": "A flow against a live public site",
+  "url": "https://en.wikipedia.org/wiki/Main_Page",
+  "theme": "midnight",
+  "steps": [
+    { "action": "wait", "ms": 600, "caption": "Open Wikipedia" },
+    { "action": "fill", "selector": "#searchInput, input[name=search]", "value": "Model Context Protocol", "delayMs": 60, "caption": "Search for a topic" },
+    { "action": "press", "key": "Enter", "caption": "Press Return" },
+    { "action": "wait", "ms": 1200, "caption": "Read the result" },
+    { "action": "scroll", "y": 500, "pauseMs": 1200, "caption": "Scroll the article" }
+  ]
+}

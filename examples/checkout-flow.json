@@ -1,0 +1,18 @@
+{
+  "name": "checkout-flow",
+  "title": "PulsePay: Apply Discount Code",
+  "subtitle": "Start the sample app first: npx reelcap sample",
+  "url": "http://127.0.0.1:4173",
+  "theme": "aurora",
+  "accent": "#38bdf8",
+  "zoom": true,
+  "makeGif": true,
+  "steps": [
+    { "action": "wait", "ms": 600, "caption": "Open PulsePay checkout" },
+    { "action": "click", "selector": "#billing-annual", "caption": "Switch to annual billing" },
+    { "action": "fill", "selector": "#promo-input", "value": "LAUNCH20", "caption": "Enter promo code LAUNCH20" },
+    { "action": "click", "selector": "#apply-promo", "caption": "Apply 20% discount" },
+    { "action": "click", "selector": "#submit-order", "caption": "Complete order" },
+    { "action": "assert_text", "selector": "#order-status", "text": "Confirmed", "caption": "Order confirmed" }
+  ]
+}

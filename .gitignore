@@ -1,0 +1,16 @@
+node_modules/
+captures/
+.work/
+*.log
+npm-debug.log*
+.env
+.env.*
+!.env.example
+*.tgz
+coverage/
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+qa/
