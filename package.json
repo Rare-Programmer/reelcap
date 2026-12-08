@@ -1,5 +1,6 @@
 {
   "name": "reelcap",
+  "private": true,
   "version": "0.2.0",
   "description": "Record polished, auto-zoomed demo videos of any web app from the CLI or any MCP-capable coding agent (Claude Code, Codex, Cursor, Antigravity).",
   "type": "module",

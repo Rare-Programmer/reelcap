@@ -6,7 +6,6 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/Rare-Programmer/reelcap?style=social)](https://github.com/Rare-Programmer/reelcap)
 [![Follow @aka_govind on X](https://img.shields.io/badge/follow-%40aka__govind-000000?logo=x&logoColor=white)](https://x.com/aka_govind)
-[![npm](https://img.shields.io/npm/v/reelcap)](https://www.npmjs.com/package/reelcap)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ![reelcap demo](docs/media/demo.gif)
@@ -21,7 +20,7 @@ It ships as an **MCP server** (Claude Code, Codex, Cursor, Antigravity, Windsurf
 
 ## Example output
 
-Both videos below were recorded by reelcap from the bundled sample app with `npx -y reelcap demo`.
+Both videos below were recorded by reelcap from the bundled sample app with `npx -y github:Rare-Programmer/reelcap demo`.
 
 **Demo video** (17 s, 1080p60): [watch demo.mp4](docs/media/demo.mp4)
 
@@ -58,12 +57,14 @@ Install FFmpeg: `brew install ffmpeg` (macOS), `winget install Gyan.FFmpeg` (Win
 
 ## Quick start
 
+reelcap is not on npm. It runs straight from this GitHub repo with `npx` (npm fetches it from GitHub), or from a local clone.
+
 ```bash
 # 1. one-time browser download (skip if you set REELCAP_BROWSER_PATH)
 npx playwright install chromium
 
 # 2. record the bundled sample app and open the preview page
-npx -y reelcap demo --open
+npx -y github:Rare-Programmer/reelcap demo --open
 ```
 
 Output lands in `./captures/latest-demo/`:
@@ -97,7 +98,7 @@ Add the server to your client's MCP config. The same block works for Claude Code
   "mcpServers": {
     "reelcap": {
       "command": "npx",
-      "args": ["-y", "reelcap", "mcp"]
+      "args": ["-y", "github:Rare-Programmer/reelcap", "mcp"]
     }
   }
 }
@@ -108,7 +109,7 @@ Running from a local clone instead? Use `"command": "node"` and `"args": ["/abso
 Claude Code one-liner:
 
 ```bash
-claude mcp add reelcap -- npx -y reelcap mcp
+claude mcp add reelcap -- npx -y github:Rare-Programmer/reelcap mcp
 ```
 
 Codex (`~/.codex/config.toml`):
@@ -116,7 +117,7 @@ Codex (`~/.codex/config.toml`):
 ```toml
 [mcp_servers.reelcap]
 command = "npx"
-args = ["-y", "reelcap", "mcp"]
+args = ["-y", "github:Rare-Programmer/reelcap", "mcp"]
 ```
 
 Then ask your agent something like:
@@ -148,7 +149,11 @@ reelcap mcp                         # start the MCP server on stdio
 reelcap --help
 ```
 
-With `npx`, replace `reelcap` with `npx -y reelcap`, or install it globally with `npm i -g reelcap`.
+reelcap is installed straight from GitHub (it is not published on npm). Either prefix commands with `npx -y github:Rare-Programmer/reelcap`, or install it once globally:
+
+```bash
+npm i -g github:Rare-Programmer/reelcap
+```
 
 `run` options: `--out <dir>`, `--theme <name>`, `--4k` (or `--resolution 4k`), `--gif`, `--no-zoom`, `--no-intro`, `--no-cursor`, `--no-captions`, `--no-watermark`, `--keep` (keep intermediate frames), `--open`.
 
@@ -219,6 +224,7 @@ All steps accept `caption`, `moveMs` (cursor travel time) and `pauseMs` (pause a
 ## Use it as a library
 
 ```js
+// npm i github:Rare-Programmer/reelcap
 import { recordFlowDemo, captureBeforeAfterDemo } from "reelcap";
 
 const result = await recordFlowDemo({

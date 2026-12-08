@@ -1,7 +1,7 @@
 {
   "name": "checkout-flow",
   "title": "PulsePay: Apply Discount Code",
-  "subtitle": "Start the sample app first: npx reelcap sample",
+  "subtitle": "Start the sample app first: npx -y github:Rare-Programmer/reelcap sample",
   "url": "http://127.0.0.1:4173",
   "theme": "aurora",
   "accent": "#38bdf8",

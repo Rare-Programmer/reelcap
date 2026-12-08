@@ -39,9 +39,9 @@ export function writePreviewPage({
   const mcpSnippet = JSON.stringify(
     {
       mcpServers: {
-        capture: {
+        reelcap: {
           command: "npx",
-          args: ["-y", "reelcap", "mcp"],
+          args: ["-y", "github:Rare-Programmer/reelcap", "mcp"],
         },
       },
     },

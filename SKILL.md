@@ -20,7 +20,7 @@ Server config:
 ```json
 {
   "mcpServers": {
-    "reelcap": { "command": "npx", "args": ["-y", "reelcap", "mcp"] }
+    "reelcap": { "command": "npx", "args": ["-y", "github:Rare-Programmer/reelcap", "mcp"] }
   }
 }
 ```
@@ -52,10 +52,10 @@ Example `record_flow` call:
 ## Option 2: CLI
 
 ```bash
-npx -y reelcap demo --open
-npx -y reelcap run flow.json --gif --theme midnight
-npx -y reelcap diff http://localhost:3000 http://localhost:3001 --title "New pricing page"
-npx -y reelcap snapshot http://localhost:3000 --out shot.png
+npx -y github:Rare-Programmer/reelcap demo --open
+npx -y github:Rare-Programmer/reelcap run flow.json --gif --theme midnight
+npx -y github:Rare-Programmer/reelcap diff http://localhost:3000 http://localhost:3001 --title "New pricing page"
+npx -y github:Rare-Programmer/reelcap snapshot http://localhost:3000 --out shot.png
 ```
 
 ## After recording

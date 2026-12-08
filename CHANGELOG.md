@@ -4,6 +4,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Unreleased
 
+- Not published to npm. Install and run straight from GitHub: `npx -y github:Rare-Programmer/reelcap` or `npm i -g github:Rare-Programmer/reelcap`.
 - 4K output: `--4k` / `--resolution 4k` on the CLI and a `resolution` option on every MCP tool. Pages are captured at 2x pixel density and rendered at 3840x2160 @ 60 fps.
 - `reelcap demo --no-intro` and an `intro` option on `run_builtin_demo`.
 
