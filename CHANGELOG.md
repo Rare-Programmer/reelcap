@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- 4K output: `--4k` / `--resolution 4k` on the CLI and a `resolution` option on every MCP tool. Pages are captured at 2x pixel density and rendered at 3840x2160 @ 60 fps.
+- `reelcap demo --no-intro` and an `intro` option on `run_builtin_demo`.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

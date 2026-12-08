@@ -13,7 +13,7 @@
 
 </div>
 
-reelcap drives a real browser through your app, then renders a 1080p60 MP4 with a macOS-style window, a smooth trackpad cursor, click ripples, a camera that zooms toward the action, step captions, and intro/outro title cards. It also renders before/after slider videos for UI changes.
+reelcap drives a real browser through your app, then renders a 1080p60 (or 4K60) MP4 with a macOS-style window, a smooth trackpad cursor, click ripples, a camera that zooms toward the action, step captions, and intro/outro title cards. It also renders before/after slider videos for UI changes.
 
 It ships as an **MCP server** (Claude Code, Codex, Cursor, Antigravity, Windsurf, any MCP client) and a **CLI** (anything that can run a shell command).
 
@@ -38,7 +38,7 @@ Both videos below were recorded by reelcap from the bundled sample app with `npx
 ## Features
 
 - **Agent-native**: one MCP config line and your agent can record its own work after shipping a UI change.
-- **Looks good by default**: 1920x1080 @ 60 fps H.264, macOS window chrome, blurred-gradient wallpaper themes, soft shadows.
+- **Looks good by default**: 1920x1080 @ 60 fps H.264 (or 3840x2160 with `--4k`), macOS window chrome, blurred-gradient wallpaper themes, soft shadows.
 - **Real cursor feel**: macOS arrow, curved trackpad-style travel, press animation, hides while typing (like macOS does).
 - **Smart camera**: smooth eased auto-zoom that glides between nearby targets instead of bouncing in and out.
 - **Captions**: step captions with a `1/N` counter, composited outside the zoom so they never get cropped.
@@ -127,10 +127,10 @@ Then ask your agent something like:
 
 | Tool | What it does | Key inputs |
 | --- | --- | --- |
-| `record_flow` | Runs steps against a URL and renders `demo.mp4` (+ optional GIF) | `url`, `steps`, `title`, `subtitle`, `theme`, `accent`, `zoom`, `intro`, `makeGif`, `outDir` |
-| `before_after` | Screenshots two URLs, renders `before-after.mp4` + `comparison.png` | `beforeUrl`, `afterUrl`, `beforeLabel`, `afterLabel`, `title`, `theme` |
+| `record_flow` | Runs steps against a URL and renders `demo.mp4` (+ optional GIF) | `url`, `steps`, `title`, `subtitle`, `theme`, `resolution`, `accent`, `zoom`, `intro`, `makeGif`, `outDir` |
+| `before_after` | Screenshots two URLs, renders `before-after.mp4` + `comparison.png` | `beforeUrl`, `afterUrl`, `beforeLabel`, `afterLabel`, `title`, `theme`, `resolution` |
 | `snapshot_ui` | Clean 1600x900 screenshot | `url`, `outPath`, `fullPage` |
-| `run_builtin_demo` | Records the bundled sample app; good install check | `outDir`, `theme` |
+| `run_builtin_demo` | Records the bundled sample app; good install check | `outDir`, `theme`, `resolution`, `intro` |
 
 Every tool returns JSON with absolute paths to the files it wrote.
 
@@ -139,8 +139,8 @@ There is also a [`SKILL.md`](SKILL.md) for agents that load skills (Claude Code,
 ## Use it from the CLI
 
 ```bash
-reelcap demo [--theme sunset] [--open]
-reelcap run examples/checkout-flow.json --gif --open
+reelcap demo [--theme sunset] [--4k] [--no-intro] [--open]
+reelcap run examples/checkout-flow.json --gif --4k --open
 reelcap diff http://localhost:3000 http://localhost:3001 --title "New pricing page" --before-label main --after-label feature
 reelcap snapshot http://localhost:3000 --out shot.png --full
 reelcap sample --port 4173          # serve the bundled sample app
@@ -150,7 +150,7 @@ reelcap --help
 
 With `npx`, replace `reelcap` with `npx -y reelcap`, or install it globally with `npm i -g reelcap`.
 
-`run` options: `--out <dir>`, `--theme <name>`, `--gif`, `--no-zoom`, `--no-intro`, `--no-cursor`, `--no-captions`, `--no-watermark`, `--keep` (keep intermediate frames), `--open`.
+`run` options: `--out <dir>`, `--theme <name>`, `--4k` (or `--resolution 4k`), `--gif`, `--no-zoom`, `--no-intro`, `--no-cursor`, `--no-captions`, `--no-watermark`, `--keep` (keep intermediate frames), `--open`.
 
 Try the bundled example end to end:
 
@@ -189,6 +189,7 @@ A flow is a JSON file (or the `record_flow` arguments) describing where to start
 | `title` / `subtitle` | name / URL host | Text on the intro card and window bar |
 | `name` | `flow` | Output folder slug |
 | `theme` | `aurora` | `aurora`, `midnight`, `sunset`, `graphite` |
+| `resolution` | `1080p` | `1080p` (1920x1080) or `4k` (3840x2160). 4K captures the page at 2x pixel density, so text stays sharp; renders take longer and files are bigger |
 | `accent` | theme accent | Hex color for ripples, focus ring, caption chip |
 | `zoom` | `true` | Smooth auto-zoom toward the active element |
 | `intro` | `true` | Intro and outro title cards |

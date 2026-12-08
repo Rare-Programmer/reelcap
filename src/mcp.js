@@ -7,6 +7,7 @@ import {
   recordFlowDemo,
   runBuiltInDemo,
 } from "./engine.js";
+import { RESOLUTIONS } from "./runner.js";
 import { THEME_NAMES } from "./themes.js";
 import { VERSION } from "./version.js";
 
@@ -25,6 +26,11 @@ const stepSchema = z.object({
   pauseMs: z.number().optional().describe("Pause after the step in ms"),
   delayMs: z.number().optional().describe("Per-keystroke delay for fill/type in ms"),
 });
+
+const resolutionSchema = z
+  .enum(RESOLUTIONS)
+  .optional()
+  .describe("Output resolution: 1080p (1920x1080, default) or 4k (3840x2160, slower render, bigger file)");
 
 const themeSchema = z.enum(THEME_NAMES).optional().describe(`Wallpaper theme: ${THEME_NAMES.join(", ")}`);
 
@@ -62,7 +68,7 @@ export async function startMcpServer() {
 
   server.tool(
     "record_flow",
-    "Drive a running web app through a list of steps and render a polished 1080p60 demo MP4: macOS window frame, smooth cursor, click ripples, auto-zoom, step captions, intro/outro title cards. Returns file paths.",
+    "Drive a running web app through a list of steps and render a polished 1080p60 or 4K60 demo MP4: macOS window frame, smooth cursor, click ripples, auto-zoom, step captions, intro/outro title cards. Returns file paths.",
     {
       url: z.string().describe("Starting URL of the running web app (e.g. http://localhost:3000)"),
       title: z.string().optional().describe("Video title (intro card + window bar)"),
@@ -70,6 +76,7 @@ export async function startMcpServer() {
       name: z.string().optional().describe("Short slug for the output folder"),
       steps: z.array(stepSchema).describe("Ordered browser steps to execute and record"),
       theme: themeSchema,
+      resolution: resolutionSchema,
       accent: z.string().optional().describe("Accent color (hex) for cursor ripple, focus ring and caption chip"),
       zoom: z.boolean().optional().default(true).describe("Smooth auto-zoom toward the active element"),
       intro: z.boolean().optional().default(true).describe("Add intro and outro title cards"),
@@ -93,6 +100,7 @@ export async function startMcpServer() {
       afterLabel: z.string().optional().default("After"),
       title: z.string().optional().default("UI Before & After"),
       theme: themeSchema,
+      resolution: resolutionSchema,
       watermark: z.boolean().optional().default(true),
       outDir: z.string().optional().describe("Output directory"),
     },
@@ -116,8 +124,10 @@ export async function startMcpServer() {
     {
       outDir: z.string().optional().describe("Output directory"),
       theme: themeSchema,
+      resolution: resolutionSchema,
+      intro: z.boolean().optional().default(true).describe("Add intro and outro title cards"),
     },
-    asResult((args) => runBuiltInDemo(args.outDir, { theme: args.theme })),
+    asResult((args) => runBuiltInDemo(args.outDir, { theme: args.theme, resolution: args.resolution, intro: args.intro })),
   );
 
   const transport = new StdioServerTransport();

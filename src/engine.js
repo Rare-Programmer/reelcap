@@ -1,7 +1,7 @@
 import path from "node:path";
 import { writePreviewPage } from "./preview.js";
 import { renderBeforeAfter, renderDemoVideo } from "./renderer.js";
-import { capturePairScreenshots, captureSingleScreenshot, runFlowCapture } from "./runner.js";
+import { capturePairScreenshots, captureSingleScreenshot, resolveScale, runFlowCapture } from "./runner.js";
 import { getDefaultDemoFlow, startSampleApp } from "./sample-app.js";
 
 export function defaultOutDir(name = "demo") {
@@ -30,6 +30,7 @@ export async function recordFlowDemo(flow, outDir = defaultOutDir(flow.name || "
     theme: flow.theme,
     watermark: flow.watermark !== false,
     keepIntermediates: Boolean(flow.keepIntermediates),
+    scale: resolveScale(flow.resolution),
   });
 
   const previewPath = writePreviewPage({
@@ -62,8 +63,10 @@ export async function captureBeforeAfterDemo({
   title = "UI Before & After",
   theme,
   watermark = true,
+  resolution,
 }) {
-  const shots = await capturePairScreenshots(beforeUrl, afterUrl, outDir);
+  const scale = resolveScale(resolution);
+  const shots = await capturePairScreenshots(beforeUrl, afterUrl, outDir, scale);
   const rendered = await renderBeforeAfter({
     beforePath: shots.beforePath,
     afterPath: shots.afterPath,
@@ -73,6 +76,7 @@ export async function captureBeforeAfterDemo({
     title,
     theme,
     watermark,
+    scale,
   });
 
   const previewPath = writePreviewPage({
@@ -104,7 +108,8 @@ export async function captureSnapshotDemo({ url, outPath, fullPage = false }) {
 export async function runBuiltInDemo(outDir = path.resolve(process.cwd(), "captures", "latest-demo"), options = {}) {
   const app = await startSampleApp(0);
   try {
-    const flow = getDefaultDemoFlow(app.url);
+    const scale = resolveScale(options.resolution);
+    const flow = { ...getDefaultDemoFlow(app.url), resolution: options.resolution };
     const capture = await runFlowCapture(flow, outDir);
     const rendered = await renderDemoVideo({
       concatPath: capture.concatPath,
@@ -116,11 +121,13 @@ export async function runBuiltInDemo(outDir = path.resolve(process.cwd(), "captu
       subtitle: flow.subtitle,
       url: flow.url,
       zoom: true,
+      intro: options.intro !== false,
       makeGif: true,
       theme: options.theme,
+      scale,
     });
 
-    const shots = await capturePairScreenshots(`${app.url}/v1`, `${app.url}/`, outDir);
+    const shots = await capturePairScreenshots(`${app.url}/v1`, `${app.url}/`, outDir, scale);
     const ba = await renderBeforeAfter({
       beforePath: shots.beforePath,
       afterPath: shots.afterPath,
@@ -129,6 +136,7 @@ export async function runBuiltInDemo(outDir = path.resolve(process.cwd(), "captu
       afterLabel: "Polished v2",
       title: "PulsePay Checkout Redesign",
       theme: options.theme,
+      scale,
     });
 
     const previewPath = writePreviewPage({

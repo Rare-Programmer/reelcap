@@ -16,15 +16,18 @@ const FRAME_Y = TITLEBAR_H + (CANVAS_H - VIEWPORT.height - TITLEBAR_H) / 2; // 1
 const RADIUS = 16;
 const FPS = 60;
 
-const ENCODE_ARGS = [
-  "-r", String(FPS),
-  "-c:v", "libx264",
-  "-profile:v", "high",
-  "-preset", "medium",
-  "-crf", "14",
-  "-pix_fmt", "yuv420p",
-  "-movflags", "+faststart",
-];
+function encodeArgs(scale = 1) {
+  return [
+    "-r", String(FPS),
+    "-c:v", "libx264",
+    "-profile:v", "high",
+    "-preset", "medium",
+    // 4k has 4x the pixels; CRF 16 keeps it visually lossless at a sane file size.
+    "-crf", scale > 1 ? "16" : "14",
+    "-pix_fmt", "yuv420p",
+    "-movflags", "+faststart",
+  ];
+}
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -78,7 +81,7 @@ async function renderPngs(jobs) {
     for (const job of jobs) {
       const page = await browser.newPage({
         viewport: { width: job.width, height: job.height },
-        deviceScaleFactor: 1,
+        deviceScaleFactor: job.scale || 1,
       });
       await page.setContent(job.html, { waitUntil: "load" });
       if (job.selector) {
@@ -324,7 +327,7 @@ export function buildZoomWindows(events, durationSec, { lead = 0.9, hold = 1.3, 
   return windows;
 }
 
-function buildZoomFilter(windows, maxZoom = 1.3) {
+function buildZoomFilter(windows, maxZoom = 1.3, scale = 1) {
   if (!windows.length) return null;
   const T = `(in/${FPS})`;
   // smoothstep(edge0, edge1, T) with clip(), ffmpeg-expression form
@@ -344,10 +347,14 @@ function buildZoomFilter(windows, maxZoom = 1.3) {
   const xExpr = `max(0,min(iw-iw/zoom,iw*${fx}-iw/zoom/2))`;
   const yExpr = `max(0,min(ih-ih/zoom,ih*${fy}-ih/zoom/2))`;
 
-  // Supersample 2x before zoompan so sub-pixel pans stay smooth at 60 fps.
+  // Supersample before zoompan so sub-pixel pans stay smooth at 60 fps.
+  // 4k frames are already captured at 2x, so they only need normalizing.
+  const superSample = scale > 1 ? 1 : 2;
+  const outW = VIEWPORT.width * scale;
+  const outH = VIEWPORT.height * scale;
   return [
-    `scale=${VIEWPORT.width * 2}:${VIEWPORT.height * 2}:flags=lanczos`,
-    `zoompan=z='${zExpr}':x='${xExpr}':y='${yExpr}':d=1:s=${VIEWPORT.width}x${VIEWPORT.height}:fps=${FPS}`,
+    `scale=${outW * superSample}:${outH * superSample}:flags=lanczos`,
+    `zoompan=z='${zExpr}':x='${xExpr}':y='${yExpr}':d=1:s=${outW}x${outH}:fps=${FPS}`,
   ].join(",");
 }
 
@@ -356,7 +363,7 @@ function buildZoomFilter(windows, maxZoom = 1.3) {
 /* ------------------------------------------------------------------------ */
 
 /**
- * Render a 1920x1080 60 fps H.264 MP4 (and optional GIF) from captured frames:
+ * Render a 1920x1080 (or 3840x2160 with scale 2) 60 fps H.264 MP4 (and optional GIF) from captured frames:
  * intro card -> framed recording with smooth auto-zoom -> outro card.
  */
 export async function renderDemoVideo({
@@ -375,11 +382,13 @@ export async function renderDemoVideo({
   theme: themeName,
   watermark = true,
   keepIntermediates = false,
+  scale = 1,
 }) {
   fs.mkdirSync(outDir, { recursive: true });
   const workDir = path.join(outDir, ".work");
   fs.mkdirSync(workDir, { recursive: true });
   const theme = resolveTheme(themeName);
+  const S = scale;
 
   const templatePath = path.join(workDir, "studio-template.png");
   const cardPath = path.join(workDir, "title-card.png");
@@ -390,13 +399,14 @@ export async function renderDemoVideo({
     host = "";
   }
   const jobs = [
-    { outPath: templatePath, width: CANVAS_W, height: CANVAS_H, transparent: true, html: studioTemplateHtml({ title, url, theme, watermark }) },
+    { outPath: templatePath, width: CANVAS_W, height: CANVAS_H, scale: S, transparent: true, html: studioTemplateHtml({ title, url, theme, watermark }) },
   ];
   if (intro) {
     jobs.push({
       outPath: cardPath,
       width: CANVAS_W,
       height: CANVAS_H,
+      scale: S,
       html: titleCardHtml({ title, subtitle: subtitle || host, kicker: "Demo", theme }),
     });
   }
@@ -412,12 +422,12 @@ export async function renderDemoVideo({
     }))
     .filter((c) => c.b - c.a > 0.4);
   for (const c of capSegments) {
-    jobs.push({ outPath: c.png, width: 1600, height: 300, selector: "#wrap", html: captionPillHtml(c.text, c.label, capAccent) });
+    jobs.push({ outPath: c.png, width: 1600, height: 300, scale: S, selector: "#wrap", html: captionPillHtml(c.text, c.label, capAccent) });
   }
   await renderPngs(jobs);
 
   const windows = zoom ? buildZoomWindows(events, mainDur) : [];
-  const zoomChain = buildZoomFilter(windows);
+  const zoomChain = buildZoomFilter(windows, 1.3, S);
 
   const INTRO = 1.9;
   const XF_IN = 0.7;
@@ -425,13 +435,13 @@ export async function renderDemoVideo({
   const XF_OUT = 0.8;
 
   const graph = [
-    `[0:v]fps=${FPS},${zoomChain ? `${zoomChain},` : ""}pad=${CANVAS_W}:${CANVAS_H}:${FRAME_X}:${FRAME_Y}:color=${theme.chrome[1].replace("#", "0x")}[canvas]`,
+    `[0:v]fps=${FPS},${zoomChain ? `${zoomChain},` : `scale=${VIEWPORT.width * S}:${VIEWPORT.height * S}:flags=lanczos,`}pad=${CANVAS_W * S}:${CANVAS_H * S}:${FRAME_X * S}:${FRAME_Y * S}:color=${theme.chrome[1].replace("#", "0x")}[canvas]`,
     `[canvas][1:v]overlay=0:0:format=auto[cap0]`,
   ];
   const inputs = ["-f", "concat", "-safe", "0", "-i", concatPath, "-i", templatePath];
 
   // Captions: fade + slide up, pinned to the bottom of the window (unaffected by zoom).
-  const capBottom = FRAME_Y + VIEWPORT.height - 4;
+  const capBottom = (FRAME_Y + VIEWPORT.height - 4) * S;
   capSegments.forEach((c, i) => {
     const idx = 2 + i;
     inputs.push("-loop", "1", "-framerate", String(FPS), "-t", mainDur.toFixed(3), "-i", c.png);
@@ -441,7 +451,7 @@ export async function renderDemoVideo({
     const u = `clip((t-${a})/0.45,0,1)`;
     graph.push(
       `[${idx}:v]format=rgba,fade=t=in:st=${a}:d=0.3:alpha=1,fade=t=out:st=${outFade}:d=0.22:alpha=1[capimg${i}]`,
-      `[cap${i}][capimg${i}]overlay=x=(main_w-overlay_w)/2:y='${capBottom}-overlay_h+18*(1-${u}*${u}*(3-2*${u}))':eval=frame:enable='between(t,${a},${b})'[cap${i + 1}]`,
+      `[cap${i}][capimg${i}]overlay=x=(main_w-overlay_w)/2:y='${capBottom}-overlay_h+${18 * S}*(1-${u}*${u}*(3-2*${u}))':eval=frame:enable='between(t,${a},${b})'[cap${i + 1}]`,
     );
   });
   graph.push(`[cap${capSegments.length}]format=yuv420p,setsar=1,settb=AVTB[main]`);
@@ -464,7 +474,7 @@ export async function renderDemoVideo({
 
   const mp4Path = path.join(outDir, "demo.mp4");
   const graphArgs = await filterGraphArgs(graph.join(";\n"), workDir, "demo");
-  await runFfmpeg([...inputs, ...graphArgs, "-map", "[outv]", ...ENCODE_ARGS, mp4Path]);
+  await runFfmpeg([...inputs, ...graphArgs, "-map", "[outv]", ...encodeArgs(S), mp4Path]);
 
   let gifPath = null;
   if (makeGif) {
@@ -513,11 +523,13 @@ export async function renderBeforeAfter({
   theme: themeName,
   watermark = true,
   keepIntermediates = false,
+  scale = 1,
 }) {
   fs.mkdirSync(outDir, { recursive: true });
   const workDir = path.join(outDir, ".work");
   fs.mkdirSync(workDir, { recursive: true });
   const theme = resolveTheme(themeName);
+  const S = scale;
   const comparisonPath = path.join(outDir, "comparison.png");
 
   const beforeB64 = fs.readFileSync(beforePath).toString("base64");
@@ -565,11 +577,11 @@ export async function renderBeforeAfter({
   const handle = sliderHandleHtml(theme.accent);
 
   await renderPngs([
-    { outPath: comparisonPath, width: CANVAS_W, height: compH, html: comparisonHtml },
-    { outPath: beforeLabeled, width: VIEWPORT.width, height: VIEWPORT.height, html: labeledShotHtml(beforePath, beforeLabel, "right", "before") },
-    { outPath: afterLabeled, width: VIEWPORT.width, height: VIEWPORT.height, html: labeledShotHtml(afterPath, afterLabel, "left", "after") },
-    { outPath: handlePath, width: handle.width, height: handle.height, transparent: true, html: handle.html },
-    { outPath: templatePath, width: CANVAS_W, height: CANVAS_H, transparent: true, html: studioTemplateHtml({ title, theme, watermark }) },
+    { outPath: comparisonPath, width: CANVAS_W, height: compH, scale: S, html: comparisonHtml },
+    { outPath: beforeLabeled, width: VIEWPORT.width, height: VIEWPORT.height, scale: S, html: labeledShotHtml(beforePath, beforeLabel, "right", "before") },
+    { outPath: afterLabeled, width: VIEWPORT.width, height: VIEWPORT.height, scale: S, html: labeledShotHtml(afterPath, afterLabel, "left", "after") },
+    { outPath: handlePath, width: handle.width, height: handle.height, scale: S, transparent: true, html: handle.html },
+    { outPath: templatePath, width: CANVAS_W, height: CANVAS_H, scale: S, transparent: true, html: studioTemplateHtml({ title, theme, watermark }) },
   ]);
 
   // Slider position p(t): 0 = all Before, 1 = all After.
@@ -584,9 +596,9 @@ export async function renderBeforeAfter({
     [9.1, 1],
     [D, 1],
   ]);
-  const W = VIEWPORT.width;
-  const H = VIEWPORT.height;
-  const split = `(-50+${W + 100}*(${P}))`;
+  const W = VIEWPORT.width * S;
+  const H = VIEWPORT.height * S;
+  const split = `(-${50 * S}+${W + 100 * S}*(${P}))`;
 
   const graph = [
     `color=c=black:s=${W}x${H}:r=${FPS}:d=${D}[blk]`,
@@ -597,7 +609,7 @@ export async function renderBeforeAfter({
     `[0:v]fps=${FPS},format=rgba[bef]`,
     `[bef][afta]overlay=0:0:shortest=1[mix]`,
     `[mix][2:v]overlay=x='${split}-overlay_w/2':y=0:eval=frame:shortest=1[wiped]`,
-    `[wiped]pad=${CANVAS_W}:${CANVAS_H}:${FRAME_X}:${FRAME_Y}:color=${theme.chrome[1].replace("#", "0x")}[canvas]`,
+    `[wiped]pad=${CANVAS_W * S}:${CANVAS_H * S}:${FRAME_X * S}:${FRAME_Y * S}:color=${theme.chrome[1].replace("#", "0x")}[canvas]`,
     `[canvas][3:v]overlay=0:0:format=auto,format=yuv420p,setsar=1,fade=t=in:st=0:d=0.4,fade=t=out:st=${(D - 0.5).toFixed(2)}:d=0.5[outv]`,
   ];
 
@@ -612,7 +624,7 @@ export async function renderBeforeAfter({
     ...graphArgs,
     "-map", "[outv]",
     "-t", String(D),
-    ...ENCODE_ARGS,
+    ...encodeArgs(S),
     wipeMp4Path,
   ]);
 

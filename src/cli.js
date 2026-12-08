@@ -12,7 +12,7 @@ import { startSampleApp } from "./sample-app.js";
 import { THEME_NAMES } from "./themes.js";
 import { VERSION } from "./version.js";
 
-const BOOLEAN_FLAGS = new Set(["open", "gif", "no-zoom", "no-intro", "no-watermark", "no-cursor", "no-captions", "full", "keep", "help", "version"]);
+const BOOLEAN_FLAGS = new Set(["open", "gif", "no-zoom", "no-intro", "no-watermark", "no-cursor", "no-captions", "full", "keep", "help", "version", "4k"]);
 
 export function parseFlags(argv) {
   const positional = [];
@@ -60,6 +60,11 @@ function theme(flags) {
   return flags.theme;
 }
 
+function resolution(flags) {
+  if (flags["4k"]) return "4k";
+  return typeof flags.resolution === "string" ? flags.resolution : undefined;
+}
+
 function outDir(flags) {
   return typeof flags.out === "string" ? path.resolve(flags.out) : undefined;
 }
@@ -68,7 +73,7 @@ const USAGE = `reelcap v${VERSION}
 Record polished demo videos of web apps, from your terminal or any MCP-capable coding agent.
 
 Usage:
-  reelcap demo [--out <dir>] [--theme <name>] [--open]
+  reelcap demo [--out <dir>] [--theme <name>] [--4k] [--no-intro] [--open]
       Record the bundled sample app (checkout flow + before/after). Good first run.
 
   reelcap run <flow.json> [options]
@@ -76,6 +81,8 @@ Usage:
         --out <dir>        output directory (default ./captures/<name>-<timestamp>)
         --theme <name>     ${THEME_NAMES.join(" | ")}
         --gif              also export demo.gif
+        --4k               render 3840x2160 instead of 1920x1080 (same as --resolution 4k)
+        --resolution <r>   1080p (default) | 4k
         --no-zoom          disable auto-zoom
         --no-intro         skip intro/outro title cards
         --no-cursor        hide the cursor
@@ -84,7 +91,7 @@ Usage:
         --keep             keep intermediate frames in <out>/.work
         --open             open preview.html when done
 
-  reelcap diff <before-url> <after-url> [--title "..."] [--before-label "..."] [--after-label "..."] [--theme <name>] [--out <dir>] [--open]
+  reelcap diff <before-url> <after-url> [--title "..."] [--before-label "..."] [--after-label "..."] [--theme <name>] [--4k] [--out <dir>] [--open]
       Screenshot two URLs and render comparison.png + before-after.mp4.
 
   reelcap snapshot <url> [--out <file.png>] [--full]
@@ -123,7 +130,7 @@ export async function runCli(argv = process.argv.slice(2)) {
       return;
 
     case "demo": {
-      const result = await runBuiltInDemo(outDir(flags), { theme: theme(flags) });
+      const result = await runBuiltInDemo(outDir(flags), { theme: theme(flags), resolution: resolution(flags), intro: !flags["no-intro"] });
       print(result);
       if (flags.open) openFile(result.previewPath);
       return;
@@ -142,6 +149,7 @@ export async function runCli(argv = process.argv.slice(2)) {
       if (flags.keep) flow.keepIntermediates = true;
       if (flags.gif) flow.makeGif = true;
       if (theme(flags)) flow.theme = theme(flags);
+      if (resolution(flags)) flow.resolution = resolution(flags);
       const result = await recordFlowDemo(flow, outDir(flags));
       print(result);
       if (flags.open) openFile(result.previewPath);
@@ -160,6 +168,7 @@ export async function runCli(argv = process.argv.slice(2)) {
         afterLabel: typeof flags["after-label"] === "string" ? flags["after-label"] : undefined,
         theme: theme(flags),
         watermark: !flags["no-watermark"],
+        resolution: resolution(flags),
       });
       print(result);
       if (flags.open) openFile(result.previewPath);

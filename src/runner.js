@@ -5,6 +5,17 @@ import { overlayInitScript } from "./overlay.js";
 
 export const VIEWPORT = { width: 1600, height: 900 };
 
+/** Output resolutions: layout stays in 1080p CSS pixels, 4k renders everything at 2x device pixels. */
+export const RESOLUTIONS = ["1080p", "4k"];
+
+export function resolveScale(resolution) {
+  if (resolution === undefined || resolution === null || resolution === "") return 1;
+  const r = String(resolution).toLowerCase();
+  if (r === "1080p" || r === "1080") return 1;
+  if (r === "4k" || r === "2160p" || r === "2160" || r === "uhd") return 2;
+  throw new Error(`Unknown resolution "${resolution}". Use one of: ${RESOLUTIONS.join(", ")}`);
+}
+
 async function getTargetPoint(locator) {
   await locator.scrollIntoViewIfNeeded();
   const box = await locator.boundingBox();
@@ -193,10 +204,11 @@ export async function runFlowCapture(flow, outDir) {
   fs.rmSync(framesDir, { recursive: true, force: true });
   fs.mkdirSync(framesDir, { recursive: true });
 
+  const scale = resolveScale(flow.resolution);
   const browser = await launchBrowser();
   const context = await browser.newContext({
     viewport: VIEWPORT,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: scale,
   });
 
   await context.addInitScript(overlayInitScript, {
@@ -238,8 +250,8 @@ export async function runFlowCapture(flow, outDir) {
     await cdp.send("Page.startScreencast", {
       format: "jpeg",
       quality: 98,
-      maxWidth: VIEWPORT.width,
-      maxHeight: VIEWPORT.height,
+      maxWidth: VIEWPORT.width * scale,
+      maxHeight: VIEWPORT.height * scale,
       everyNthFrame: 1,
     });
 
@@ -330,12 +342,12 @@ export async function runFlowCapture(flow, outDir) {
 /**
  * Capture clean screenshots of two URLs at identical viewport dimensions.
  */
-export async function capturePairScreenshots(beforeUrl, afterUrl, outDir) {
+export async function capturePairScreenshots(beforeUrl, afterUrl, outDir, scale = 1) {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await launchBrowser();
   const context = await browser.newContext({
     viewport: VIEWPORT,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: scale,
   });
 
   try {
